@@ -35,6 +35,8 @@ type App struct {
 	Base     *image.Context
 	// Log receives progress messages.
 	Log io.Writer
+	// Installed, when set, is called after a harness image is built.
+	Installed func(*harness.Harness)
 }
 
 // New loads manifests and configuration.
@@ -117,6 +119,9 @@ func (a *App) EnsureImage(h *harness.Harness, o BuildOptions) (string, error) {
 	ctx := image.HarnessContext(h, a.BaseTag())
 	if err := a.build(ctx, tag, o.Force || o.ForceBase, "never", nil); err != nil {
 		return "", err
+	}
+	if a.Installed != nil {
+		a.Installed(h)
 	}
 	return tag, nil
 }
@@ -332,6 +337,9 @@ func (a *App) Start(l Launch) (int, error) {
 	for _, w := range plan.Warnings {
 		a.logf("warning: %s", w)
 	}
+	if l.Mode == ModeRun {
+		fmt.Fprintln(a.Log, Banner(l.Harness, plan.Spec.Workdir, colorOK(a.Log)))
+	}
 
 	if len(plan.Secrets) > 0 {
 		f, err := writeEnvFile(plan.Secrets)
@@ -355,6 +363,23 @@ func (a *App) Start(l Launch) (int, error) {
 		go browser.OpenWhenReady(ctx, plan.OpenPort, plan.OpenURL, 3*time.Minute)
 	}
 	return a.Podman.Run(plan.Spec)
+}
+
+// Banner is the line printed when a harness starts, so it is clear that the
+// command runs through Spawny (in a container) and not from a local install.
+func Banner(h *harness.Harness, workdir string, color bool) string {
+	if !color {
+		return fmt.Sprintf("> %s · running via Spawny (%s)", h.Name, workdir)
+	}
+	return fmt.Sprintf("\x1b[35m▶\x1b[0m \x1b[1m%s\x1b[0m \x1b[2m· running via Spawny (%s)\x1b[0m", h.Name, workdir)
+}
+
+func colorOK(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok || goruntime.GOOS == "windows" || os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
+		return false
+	}
+	return term.IsTerminal(int(f.Fd()))
 }
 
 func writeEnvFile(vars map[string]string) (string, error) {

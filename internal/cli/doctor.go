@@ -2,12 +2,14 @@ package cli
 
 import (
 	"fmt"
+	"os"
 	goruntime "runtime"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/looons404/spawny/internal/config"
+	"github.com/looons404/spawny/internal/shim"
 )
 
 func doctorCmd() *cobra.Command {
@@ -37,6 +39,13 @@ func doctorCmd() *cobra.Command {
 
 			info("spawny", Version+" ("+goruntime.GOOS+"/"+goruntime.GOARCH+")")
 			info("config", config.Path())
+			if set, err := shim.New(); err == nil {
+				where := "in PATH"
+				if !set.OnPath(os.Getenv("PATH")) {
+					where = "NOT in PATH: `claude`, `codex`... will not start through Spawny"
+				}
+				info("commands", set.Dir+" ("+where+")")
+			}
 			path, err := a.Podman.LookPath()
 			check(err == nil, "podman installed", firstNonEmpty(path, errString(err)))
 			if err != nil {

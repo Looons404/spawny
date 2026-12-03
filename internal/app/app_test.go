@@ -184,3 +184,13 @@ func TestWorkspacePath(t *testing.T) {
 		}
 	}
 }
+
+func TestBanner(t *testing.T) {
+	got := Banner(codex(), "/workspace/proj", false)
+	if got != "> Codex · running via Spawny (/workspace/proj)" {
+		t.Errorf("Banner = %q", got)
+	}
+	if c := Banner(codex(), "/w", true); !strings.Contains(c, "running via Spawny") || !strings.Contains(c, "\x1b[") {
+		t.Errorf("colored banner = %q", c)
+	}
+}

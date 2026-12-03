@@ -45,6 +45,7 @@ homepage: https://example.com
 install: |                 # bash, run as root at build time, `set -euo pipefail`
   npm install -g @acme/mytool
 command: [mytool]          # what `spawny run mytool` executes
+bin: mytool                # host shortcut name (`spawny link`); default: first word of command
 version: [mytool, version] # only if `<command> --version` does not work
 env: [ACME_API_KEY]        # forwarded from the host env or `spawny env set`
 set_env:                   # fixed env inside the container (non-secret)

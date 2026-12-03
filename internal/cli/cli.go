@@ -18,6 +18,7 @@ import (
 	"github.com/looons404/spawny/internal/config"
 	"github.com/looons404/spawny/internal/harness"
 	"github.com/looons404/spawny/internal/image"
+	"github.com/looons404/spawny/internal/shim"
 	"github.com/looons404/spawny/internal/tui"
 )
 
@@ -53,7 +54,14 @@ func Execute() error {
 	return root.Execute()
 }
 
-func load() (*app.App, error) { return app.New() }
+func load() (*app.App, error) {
+	a, err := app.New()
+	if err != nil {
+		return nil, err
+	}
+	a.Installed = func(h *harness.Harness) { autoLink(a, h) }
+	return a, nil
+}
 
 func newRoot() *cobra.Command {
 	root := &cobra.Command{
@@ -73,7 +81,7 @@ Run without arguments for an interactive picker.`,
 	}
 	root.AddCommand(
 		runCmd(), loginCmd(), shellCmd(), listCmd(), buildCmd(), updateCmd(),
-		resetCmd(), pruneCmd(), envCmd(), doctorCmd(), infoCmd(), exportCmd(),
+		linkCmd(), unlinkCmd(), resetCmd(), pruneCmd(), envCmd(), doctorCmd(), infoCmd(), exportCmd(),
 	)
 	return root
 }
@@ -206,8 +214,9 @@ func listCmd() *cobra.Command {
 				return err
 			}
 			status := statuses(a)
+			linked := linkedCommands()
 			w := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
-			fmt.Fprintln(w, "ID\tNAME\tVENDOR\tSTATUS")
+			fmt.Fprintln(w, "ID\tNAME\tVENDOR\tSTATUS\tCOMMAND")
 			for _, h := range a.Registry.All() {
 				st := "-"
 				if s, ok := status[h.ID]; ok {
@@ -222,11 +231,29 @@ func listCmd() *cobra.Command {
 						st = "not installed"
 					}
 				}
-				fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", h.ID, h.Name, h.Vendor, st)
+				command := "-"
+				if linked[h.ID] != "" {
+					command = linked[h.ID]
+				}
+				fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", h.ID, h.Name, h.Vendor, st, command)
 			}
 			return w.Flush()
 		},
 	}
+}
+
+// linkedCommands maps harness IDs to the command linked to them (`spawny link`).
+func linkedCommands() map[string]string {
+	out := map[string]string{}
+	set, err := shim.New()
+	if err != nil {
+		return out
+	}
+	links, _ := set.List()
+	for name, id := range links {
+		out[id] = name
+	}
+	return out
 }
 
 // statuses returns nil when podman is unavailable.
@@ -492,6 +519,7 @@ func infoCmd() *cobra.Command {
 					fmt.Printf("  about:     %s\n", h.Description)
 				}
 				fmt.Printf("  command:   %s\n", strings.Join(h.Command, " "))
+				fmt.Printf("  shortcut:  %s (spawny link %s)\n", h.ShimName(), h.ID)
 				fmt.Printf("  image:     %s\n", a.Tag(h))
 				fmt.Printf("  home:      volume %s\n", image.HomeVolume(h.ID))
 				if len(h.Env) > 0 {
