@@ -81,3 +81,23 @@ func TestUnknownShareIsRejected(t *testing.T) {
 		t.Fatal("expected error for unknown shared harness")
 	}
 }
+
+func TestShimName(t *testing.T) {
+	h, err := Parse([]byte("id: x\nname: X\ninstall: x\ncommand: [/opt/x/bin/xcli, --flag]\n"), "t")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.ShimName() != "xcli" {
+		t.Errorf("ShimName = %q", h.ShimName())
+	}
+	h, err = Parse([]byte("id: x\nname: X\ninstall: x\ncommand: [xcli]\nbin: myx\n"), "t")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.ShimName() != "myx" {
+		t.Errorf("ShimName = %q", h.ShimName())
+	}
+	if _, err := Parse([]byte("id: x\nname: X\ninstall: x\ncommand: [x]\nbin: ../evil\n"), "t"); err == nil {
+		t.Error("bad bin accepted")
+	}
+}

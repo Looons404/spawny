@@ -13,3 +13,9 @@ var Harnesses embed.FS
 //
 //go:embed images/base
 var BaseImage embed.FS
+
+// Logos contains a 24x24 PNG logo per built-in harness (logos/<id>.png),
+// shown spinning in the picker, and logos/default.png for the others.
+//
+//go:embed logos/*.png
+var Logos embed.FS

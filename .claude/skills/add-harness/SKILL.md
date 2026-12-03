@@ -45,6 +45,7 @@ homepage: https://example.com
 install: |                 # bash, run as root at build time, `set -euo pipefail`
   npm install -g @acme/mytool
 command: [mytool]          # what `spawny run mytool` executes
+bin: mytool                # host shortcut name (`spawny link`); default: first word of command
 version: [mytool, version] # only if `<command> --version` does not work
 env: [ACME_API_KEY]        # forwarded from the host env or `spawny env set`
 set_env:                   # fixed env inside the container (non-secret)
@@ -100,6 +101,9 @@ completes.
 - Add the id to the list in `internal/harness/harness_test.go`
   (`TestBuiltinManifestsLoad`).
 - Add a row to the harness table in `README.md`.
+- Add its logo as `logos/<id>.png` (see `logos/README.md`); the picker falls
+  back to a default logo, but `TestEveryBuiltinHarnessHasALogo` requires one
+  for built-in harnesses.
 - If the harness needed Go changes (new manifest field, entrypoint change in
   `images/base/`), add tests in the matching package; changing anything in
   `images/base/` changes the base image hash and rebuilds every image.

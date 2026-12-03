@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -30,6 +31,9 @@ type Harness struct {
 	Install string `yaml:"install"`
 	// Command is what `spawny run` executes inside the container.
 	Command []string `yaml:"command"`
+	// Bin is the command name `spawny link` puts on the host PATH to start
+	// this harness through Spawny (default: the first word of Command).
+	Bin string `yaml:"bin"`
 	// Version is the command used to check the install (default: Command + --version).
 	Version []string `yaml:"version"`
 
@@ -69,7 +73,10 @@ type Share struct {
 	Path string `yaml:"path"`
 }
 
-var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
+var (
+	idPattern  = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
+	binPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+)
 
 // Validate checks that the manifest is usable.
 func (h *Harness) Validate() error {
@@ -90,6 +97,9 @@ func (h *Harness) Validate() error {
 			return fmt.Errorf("%s: invalid port %d", h.ID, p)
 		}
 	}
+	if h.Bin != "" && !binPattern.MatchString(h.Bin) {
+		return fmt.Errorf("%s: invalid bin %q", h.ID, h.Bin)
+	}
 	for _, s := range h.Share {
 		if s.Harness == "" || s.Env == "" {
 			return fmt.Errorf("%s: share entries need harness and env", h.ID)
@@ -108,6 +118,14 @@ func (h *Harness) VersionCommand() []string {
 
 // Binary is the executable the image must provide.
 func (h *Harness) Binary() string { return h.Command[0] }
+
+// ShimName is the host command that starts this harness through Spawny.
+func (h *Harness) ShimName() string {
+	if h.Bin != "" {
+		return h.Bin
+	}
+	return path.Base(h.Command[0])
+}
 
 // Parse decodes one manifest.
 func Parse(data []byte, source string) (*Harness, error) {

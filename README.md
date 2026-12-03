@@ -9,6 +9,8 @@ machine.
 $ cd my-project
 $ spawny                 # pick an agent from a list
 $ spawny run claude      # or launch one directly
+$ claude                 # or just type its usual command (see Shortcuts)
+▶ Claude Code · running via Spawny (/workspace/my-project)
 ```
 
 ## Supported harnesses
@@ -39,29 +41,80 @@ $ spawny run claude      # or launch one directly
 1. Install Podman.
    - **Linux**: `sudo apt install podman` (or your distro's package). Rootless Podman is recommended.
    - **Windows**: install Podman Desktop or the Podman CLI, then `podman machine init` and `podman machine start` (uses WSL2).
-2. Get Spawny: download a release binary, or build it with Go 1.26+:
+2. Install Spawny with the install script. It downloads the latest release,
+   checks its checksum, and puts Spawny and its shortcuts directory in your
+   `PATH`. Run it again to update.
+   - **Linux**:
+     ```
+     curl -fsSL https://raw.githubusercontent.com/looons404/spawny/main/install.sh | sh
+     ```
+   - **Windows** (PowerShell):
+     ```
+     irm https://raw.githubusercontent.com/looons404/spawny/main/install.ps1 | iex
+     ```
+
+   Settings: `SPAWNY_VERSION=v0.2.0` (a given version), `SPAWNY_INSTALL_DIR`
+   (default `~/.local/bin`, or `%LocalAppData%\Programs\spawny`),
+   `SPAWNY_NO_MODIFY_PATH=1` (Linux: leave your shell files alone).
+
+   While the repository is private, the links above need a GitHub login: log
+   in with `gh auth login` (the scripts then use its token to download the
+   release, or set `GITHUB_TOKEN`) and fetch the script through the API:
    ```
-   go install github.com/looons404/spawny/cmd/spawny@latest
+   gh api repos/looons404/spawny/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
    ```
+   To remove Spawny, see [Uninstall](#uninstall).
+
+   Or build it with Go 1.26+: `go install github.com/looons404/spawny/cmd/spawny@latest`.
 3. Check everything is ready: `spawny doctor`.
 
 ## Usage
 
 ```
-spawny                          interactive picker (type to filter, enter to run)
+spawny                          interactive picker (type to filter, enter to run; the selected harness's logo spins on the right)
 spawny run <id> [args...]       run a harness on the current directory
 spawny login <id> [--browser]   sign a harness in (kept between runs)
 spawny shell <id>               bash inside the harness container
 spawny list                     harnesses and whether they are installed
 spawny build <id>... | --all    install ahead of time
+spawny link [<id>...] [--all]   make `claude`, `codex`... start through Spawny
+spawny unlink <id>... | --all   give a command back to the system
 spawny update <id>... | --all   reinstall to get the latest release (--base also refreshes Node/Debian)
 spawny reset <id>               delete a harness's saved logins, settings and history
 spawny env set <NAME>           store an API key (prompted, hidden)
 spawny prune                    remove outdated images
+spawny uninstall [--yes]        remove Spawny and everything it created
 spawny doctor                   check Podman
 ```
 
 Arguments after the harness id go to the harness: `spawny run codex --model gpt-5`.
+
+### Shortcuts: `claude`, `codex`, `pi`...
+
+When a harness is installed, Spawny also links its usual command: typing
+`claude` (or `codex`, `pi`, `opencode`, `agy`...) in a project runs
+`spawny run claude` there, arguments included, and prints
+`▶ Claude Code · running via Spawny` so you know it is the containerized one.
+
+- The shortcuts are small scripts in `~/.local/share/spawny/bin`
+  (`%LocalAppData%\spawny\bin` on Windows; `spawny link --dir` prints it).
+  The install script puts that directory first in `PATH`, so they win over a
+  local install of the same tool.
+- `spawny link` links every installed harness; `spawny link --all` links them
+  all (the first launch installs the harness). `spawny list` shows the links.
+- `spawny unlink claude` removes the shortcut and keeps it removed. Set
+  `auto_link: false` in the config to never link automatically.
+- Spawny never overwrites a file it did not write in that directory.
+
+**Already have Claude Code (or Codex...) installed natively?** Nothing breaks
+and nothing is removed: the shortcut lives in its own directory and `PATH`
+order decides which one runs. With the install script's setup, `claude` goes
+through Spawny and your native install stays reachable by its full path
+(`spawny link` and `spawny doctor` print it). If your native install's
+directory comes first in `PATH`, `claude` keeps running the native one and
+Spawny tells you so. `spawny unlink claude` gives the command back. Tools that
+start `claude` or `codex` from `PATH` themselves (some editors, scripts) also
+get the Spawny version while the shortcut wins.
 
 ### How it works
 
@@ -103,12 +156,33 @@ this in three ways:
 opens its pairing link. It drives the Codex and Claude Code installed in its
 container and reuses the logins from `spawny login codex` and `spawny login claude`.
 
+## Uninstall
+
+```
+spawny uninstall
+```
+
+It lists what it will delete, asks, then removes:
+
+- Spawny's Podman containers (running agents are stopped) and images;
+- the `spawny-home-<id>` volumes: logins, OAuth tokens, settings and history;
+- the config directory, with the API keys saved by `spawny env set`;
+- the `claude`, `codex`... shortcuts;
+- the `spawny` binary and the `PATH` lines the install script added.
+
+Only what Spawny created is touched: your other containers, images and
+volumes, and native installs of the agents, stay. `--keep-binary` deletes the
+data but keeps Spawny installed; `--yes` skips the question (needed when not
+in a terminal). `sh install.sh --uninstall` does the opposite: it removes the
+binary, shortcuts and `PATH` lines but keeps images, logins and config.
+
 ## Configuration
 
 `~/.config/spawny/config.yaml` (Linux) or `%AppData%\spawny\config.yaml` (Windows):
 
 ```yaml
 podman: podman            # podman executable (or set SPAWNY_PODMAN)
+auto_link: true           # link `claude`, `codex`... when a harness is installed
 env:                      # used when the variable is not set in your shell
   ANTHROPIC_API_KEY: sk-ant-...
 harnesses:
@@ -133,8 +207,8 @@ command: [aider]
 env: [ANTHROPIC_API_KEY, OPENAI_API_KEY]
 ```
 
-Fields: `install` (bash, run as root at build time), `command`, `env` (keys to
-forward), `set_env`, `login_headless`, `login`, `callback_ports`, `ports`,
+Fields: `install` (bash, run as root at build time), `command`, `bin` (name
+of the shortcut, default: first word of `command`), `env` (keys to forward), `set_env`, `login_headless`, `login`, `callback_ports`, `ports`,
 `open_url`, `share` (reuse another harness's home), `notes`. See
 [`harnesses/`](harnesses) for examples.
 

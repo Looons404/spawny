@@ -35,6 +35,8 @@ type App struct {
 	Base     *image.Context
 	// Log receives progress messages.
 	Log io.Writer
+	// Installed, when set, is called after a harness image is built.
+	Installed func(*harness.Harness)
 }
 
 // New loads manifests and configuration.
@@ -117,6 +119,9 @@ func (a *App) EnsureImage(h *harness.Harness, o BuildOptions) (string, error) {
 	ctx := image.HarnessContext(h, a.BaseTag())
 	if err := a.build(ctx, tag, o.Force || o.ForceBase, "never", nil); err != nil {
 		return "", err
+	}
+	if a.Installed != nil {
+		a.Installed(h)
 	}
 	return tag, nil
 }
@@ -332,6 +337,9 @@ func (a *App) Start(l Launch) (int, error) {
 	for _, w := range plan.Warnings {
 		a.logf("warning: %s", w)
 	}
+	if l.Mode == ModeRun {
+		fmt.Fprintln(a.Log, Banner(l.Harness, plan.Spec.Workdir, colorOK(a.Log)))
+	}
 
 	if len(plan.Secrets) > 0 {
 		f, err := writeEnvFile(plan.Secrets)
@@ -355,6 +363,23 @@ func (a *App) Start(l Launch) (int, error) {
 		go browser.OpenWhenReady(ctx, plan.OpenPort, plan.OpenURL, 3*time.Minute)
 	}
 	return a.Podman.Run(plan.Spec)
+}
+
+// Banner is the line printed when a harness starts, so it is clear that the
+// command runs through Spawny (in a container) and not from a local install.
+func Banner(h *harness.Harness, workdir string, color bool) string {
+	if !color {
+		return fmt.Sprintf("> %s · running via Spawny (%s)", h.Name, workdir)
+	}
+	return fmt.Sprintf("\x1b[35m▶\x1b[0m \x1b[1m%s\x1b[0m \x1b[2m· running via Spawny (%s)\x1b[0m", h.Name, workdir)
+}
+
+func colorOK(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok || goruntime.GOOS == "windows" || os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
+		return false
+	}
+	return term.IsTerminal(int(f.Fd()))
 }
 
 func writeEnvFile(vars map[string]string) (string, error) {
@@ -415,4 +440,83 @@ func (a *App) Prune() ([]string, error) {
 		removed = append(removed, tag)
 	}
 	return removed, nil
+}
+
+// Inventory is everything Spawny created in Podman.
+type Inventory struct {
+	Containers []string // running or stopped spawny containers
+	Images     []string // harness and base images
+	Volumes    []string // spawny-home-<id>: logins, tokens, settings, history
+}
+
+// Empty reports whether there is nothing to remove.
+func (inv Inventory) Empty() bool {
+	return len(inv.Containers)+len(inv.Images)+len(inv.Volumes) == 0
+}
+
+// List finds Spawny's containers, images and volumes. Only objects carrying
+// Spawny's label (or its volume name prefix) are listed, never other ones.
+func (a *App) List() (Inventory, error) {
+	var inv Inventory
+	filter := "label=" + image.LabelManaged + "=true"
+	out, err := a.Podman.Output("ps", "--all", "--filter", filter, "--format", "{{.Names}}")
+	if err != nil {
+		return inv, err
+	}
+	inv.Containers = lines(out)
+	if out, err = a.Podman.Output("images", "--filter", filter, "--format", "{{.ID}} {{.Repository}}:{{.Tag}}"); err != nil {
+		return inv, err
+	}
+	seen := map[string]bool{}
+	for _, l := range lines(out) {
+		id, name, _ := strings.Cut(l, " ")
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		if strings.Contains(name, "<none>") {
+			name = id
+		}
+		inv.Images = append(inv.Images, name)
+	}
+	if out, err = a.Podman.Output("volume", "ls", "--format", "{{.Name}}"); err != nil {
+		return inv, err
+	}
+	for _, v := range lines(out) {
+		if strings.HasPrefix(v, image.HomeVolume("")) {
+			inv.Volumes = append(inv.Volumes, v)
+		}
+	}
+	return inv, nil
+}
+
+// Remove deletes an inventory: containers first (they hold the volumes and
+// images), then volumes and images. It keeps going and returns the failures.
+func (a *App) Remove(inv Inventory) []error {
+	var errs []error
+	run := func(args ...string) {
+		if _, err := a.Podman.Output(args...); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if len(inv.Containers) > 0 {
+		run(append([]string{"rm", "--force", "--time", "2"}, inv.Containers...)...)
+	}
+	if len(inv.Volumes) > 0 {
+		run(append([]string{"volume", "rm", "--force"}, inv.Volumes...)...)
+	}
+	if len(inv.Images) > 0 {
+		run(append([]string{"rmi", "--force"}, inv.Images...)...)
+	}
+	return errs
+}
+
+func lines(s string) []string {
+	var out []string
+	for _, l := range strings.Split(s, "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
 }

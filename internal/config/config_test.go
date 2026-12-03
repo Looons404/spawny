@@ -39,3 +39,23 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		t.Errorf("round trip lost value: %+v", got)
 	}
 }
+
+func TestAutoLinks(t *testing.T) {
+	c := &Config{}
+	if !c.AutoLinks("claude") {
+		t.Error("auto links are on by default")
+	}
+	c.SetNoLink("claude", true)
+	if c.AutoLinks("claude") || !c.AutoLinks("codex") {
+		t.Error("no_link should only affect claude")
+	}
+	c.SetNoLink("claude", false)
+	if !c.AutoLinks("claude") || len(c.Harnesses) != 0 {
+		t.Errorf("relink should clear the entry: %+v", c.Harnesses)
+	}
+	off := false
+	c.AutoLink = &off
+	if c.AutoLinks("codex") {
+		t.Error("auto_link: false turns links off")
+	}
+}
