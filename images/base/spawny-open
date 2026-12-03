@@ -1,0 +1,11 @@
+#!/bin/sh
+# Stand-in for xdg-open / $BROWSER inside Spawny containers.
+# The URL is handed to Spawny on the host (which opens your real browser)
+# and printed so it can be copied by hand.
+url="$1"
+[ -z "$url" ] && exit 1
+if [ -d /run/spawny ] && [ -w /run/spawny ]; then
+  printf '%s\n' "$url" >> /run/spawny/open 2>/dev/null
+fi
+printf '\n[spawny] Open this URL in your browser:\n  %s\n\n' "$url" >&2
+exit 0

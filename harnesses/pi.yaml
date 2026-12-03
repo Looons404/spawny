@@ -1,0 +1,11 @@
+id: pi
+name: Pi
+vendor: Mario Zechner
+description: Minimal, extensible terminal coding agent.
+homepage: https://github.com/badlogic/pi-mono
+install: |
+  npm install -g @mariozechner/pi-coding-agent
+command: [pi]
+env: [ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, XAI_API_KEY, GROQ_API_KEY]
+# Subscription logins happen with /login inside pi; the ChatGPT one uses port 1455.
+callback_ports: [1455]

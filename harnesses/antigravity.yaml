@@ -1,0 +1,9 @@
+id: antigravity
+name: Antigravity CLI
+vendor: Google
+description: Google's terminal agent (successor of Gemini CLI).
+homepage: https://antigravity.google/docs/cli/install
+install: |
+  curl -fsSL https://antigravity.google/cli/install.sh | bash
+command: [agy]
+env: [GEMINI_API_KEY, GOOGLE_API_KEY, GOOGLE_CLOUD_PROJECT]

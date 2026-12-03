@@ -1,0 +1,12 @@
+id: grok
+name: Grok Build
+vendor: xAI
+description: xAI's terminal coding agent.
+homepage: https://x.ai/cli
+install: |
+  curl -fsSL https://x.ai/cli/install.sh | bash
+command: [grok]
+env: [XAI_API_KEY]
+notes: |
+  Needs a SuperGrok or X Premium+ plan for subscription sign-in, or an
+  XAI_API_KEY (`spawny env set XAI_API_KEY`).

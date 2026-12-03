@@ -1,0 +1,10 @@
+id: cline
+name: Cline
+vendor: Cline
+description: Cline's autonomous coding agent, as a terminal CLI.
+homepage: https://cline.bot
+install: |
+  npm install -g cline
+command: [cline]
+env: [ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY]
+login_headless: [cline, auth]

@@ -1,0 +1,11 @@
+id: opencode
+name: OpenCode
+vendor: SST
+description: Open source coding agent with support for 75+ model providers.
+homepage: https://opencode.ai
+install: |
+  npm install -g opencode-ai
+command: [opencode]
+env: [ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY, GROQ_API_KEY, XAI_API_KEY]
+login: [opencode, auth, login]
+callback_ports: [1455]

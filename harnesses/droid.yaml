@@ -1,0 +1,9 @@
+id: droid
+name: Droid
+vendor: Factory
+description: Factory's terminal coding agent.
+homepage: https://factory.ai
+install: |
+  curl -fsSL https://app.factory.ai/cli | sh
+command: [droid]
+env: [FACTORY_API_KEY]

@@ -1,0 +1,15 @@
+id: fx
+name: fx
+vendor: Vercel
+description: Tiny native coding agent from Vercel Labs (experimental).
+homepage: https://fx.sh
+install: |
+  curl -fsSL https://fx.sh/setup.sh | bash
+command: [fx]
+env: [AI_GATEWAY_API_KEY, GEMINI_API_KEY]
+login: [fx, login]
+callback_ports: [1455]
+notes: |
+  fx only ships macOS and Linux builds; through Spawny it also runs on Windows.
+  `spawny login fx` lets you pick a provider (Vercel AI Gateway, Google,
+  ChatGPT, Grok).

@@ -1,0 +1,11 @@
+id: freebuff
+name: Freebuff
+vendor: Codebuff
+description: Free, ad-supported coding agent built on Codebuff.
+homepage: https://freebuff.com
+install: |
+  npm install -g freebuff
+command: [freebuff]
+notes: |
+  The npm package is a launcher: the first start downloads the Freebuff
+  binary from codebuff.com into its volume.

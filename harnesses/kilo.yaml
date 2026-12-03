@@ -1,0 +1,11 @@
+id: kilo
+name: Kilo Code
+vendor: Kilo Code
+description: Kilo Code's open source coding agent CLI.
+homepage: https://kilo.ai
+install: |
+  npm install -g @kilocode/cli
+command: [kilo]
+env: [KILO_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY]
+login: [kilo, auth, login]
+callback_ports: [1455]

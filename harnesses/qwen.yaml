@@ -1,0 +1,9 @@
+id: qwen
+name: Qwen Code
+vendor: Alibaba
+description: Qwen's coding agent CLI.
+homepage: https://github.com/QwenLM/qwen-code
+install: |
+  npm install -g @qwen-code/qwen-code
+command: [qwen]
+env: [DASHSCOPE_API_KEY, OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL]

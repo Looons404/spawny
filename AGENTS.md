@@ -1,0 +1,13 @@
+# Notes for coding agents
+
+Spawny is a Go CLI that installs coding-agent harnesses into Podman containers
+and launches them on the current directory.
+
+- Layout: `cmd/spawny` (entry), `internal/cli` (cobra commands),
+  `internal/app` (image builds and launch plans), `internal/image`
+  (Containerfile rendering), `internal/runtime` (podman wrapper),
+  `internal/browser` (URL bridge to the host browser), `internal/tui` (picker),
+  `harnesses/*.yaml` (one manifest per harness), `images/base` (base image).
+- Tests: `go vet ./... && go test ./...`. `make integration` needs Podman.
+- **Adding or fixing a harness:** follow
+  [`.claude/skills/add-harness/SKILL.md`](.claude/skills/add-harness/SKILL.md).

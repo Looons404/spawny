@@ -1,0 +1,26 @@
+id: t3code
+name: T3 Code
+vendor: T3 Tools
+description: Web control plane for coding agents (drives Codex and Claude Code).
+homepage: https://t3.codes
+install: |
+  npm install -g t3 @openai/codex @anthropic-ai/claude-code
+# Bind all interfaces inside the container; Spawny publishes the port on the
+# host's 127.0.0.1 only, so it is not exposed to the network.
+command: [t3, --mode, web, --host, 0.0.0.0, --port, "3773"]
+set_env:
+  DISABLE_AUTOUPDATER: "1"
+ports: [3773]
+# Reuse the logins made with `spawny login codex` and `spawny login claude`.
+share:
+  - harness: codex
+    env: CODEX_HOME
+    path: .codex
+  - harness: claude
+    env: CLAUDE_CONFIG_DIR
+    path: .claude
+notes: |
+  The web UI is served on http://localhost:3773. T3 Code drives the agents
+  installed in its container (Codex and Claude Code) and reuses their logins:
+  run `spawny login codex` and/or `spawny login claude` first.
+  The first start downloads the T3 Code runtime (~100 MB) into its volume.

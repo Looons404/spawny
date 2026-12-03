@@ -1,0 +1,27 @@
+#!/bin/sh
+# Spawny container entrypoint.
+#
+# OAuth logins (e.g. `codex login`) start an HTTP server on the container's
+# 127.0.0.1 and redirect the browser to http://localhost:<port>/... Published
+# ports reach the container on its network interface, not on loopback, so for
+# each port in SPAWNY_BRIDGE_PORTS we forward <container-ip>:<port> to
+# 127.0.0.1:<port>. Binding the interface address (not 0.0.0.0) leaves the
+# loopback port free for the harness itself.
+if [ -n "$SPAWNY_BRIDGE_PORTS" ] && command -v socat >/dev/null 2>&1; then
+  ips=$(hostname -I 2>/dev/null)
+  if [ -z "$ips" ]; then
+    ips=$(ip -o -4 addr show scope global 2>/dev/null | awk '{split($4,a,"/"); print a[1]}')
+  fi
+  for ip in $ips; do
+    case "$ip" in 127.*|*:*) continue ;; esac
+    for port in $SPAWNY_BRIDGE_PORTS; do
+      socat "TCP-LISTEN:$port,bind=$ip,fork,reuseaddr" "TCP:127.0.0.1:$port" >/dev/null 2>&1 &
+    done
+  done
+fi
+# Some tools refuse to start when their config dir (set via env) is missing.
+for d in "$CODEX_HOME" "$CLAUDE_CONFIG_DIR" "$T3CODE_HOME"; do
+  [ -n "$d" ] && mkdir -p "$d" 2>/dev/null
+done
+
+exec "$@"

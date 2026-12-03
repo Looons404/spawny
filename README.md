@@ -1,2 +1,147 @@
 # spawny
-An app that lets you instantly launch any harness. It installs the harnesses in an isolated environment/container
+
+Launch any coding-agent harness in one command. Spawny installs each agent
+into its own [Podman](https://podman.io) container and runs it on your current
+directory, so you can try or switch agents without installing anything on your
+machine.
+
+```
+$ cd my-project
+$ spawny                 # pick an agent from a list
+$ spawny run claude      # or launch one directly
+```
+
+## Supported harnesses
+
+| id | Harness | Vendor |
+|---|---|---|
+| `antigravity` | Antigravity CLI (`agy`) | Google |
+| `claude` | Claude Code | Anthropic |
+| `cline` | Cline CLI | Cline |
+| `codebuddy` | CodeBuddy Code | Tencent |
+| `codex` | Codex | OpenAI |
+| `copilot` | Copilot CLI | GitHub |
+| `crush` | Crush | Charm |
+| `droid` | Droid | Factory |
+| `freebuff` | Freebuff | Codebuff |
+| `fx` | fx | Vercel |
+| `grok` | Grok Build | xAI |
+| `kilo` | Kilo Code CLI | Kilo Code |
+| `opencode` | OpenCode | SST |
+| `pi` | Pi | Mario Zechner |
+| `qwen` | Qwen Code | Alibaba |
+| `t3code` | T3 Code (web UI) | T3 Tools |
+
+`spawny info <id>` shows how a harness is installed and which API keys it reads.
+
+## Install
+
+1. Install Podman.
+   - **Linux**: `sudo apt install podman` (or your distro's package). Rootless Podman is recommended.
+   - **Windows**: install Podman Desktop or the Podman CLI, then `podman machine init` and `podman machine start` (uses WSL2).
+2. Get Spawny: download a release binary, or build it with Go 1.26+:
+   ```
+   go install github.com/looons404/spawny/cmd/spawny@latest
+   ```
+3. Check everything is ready: `spawny doctor`.
+
+## Usage
+
+```
+spawny                          interactive picker (type to filter, enter to run)
+spawny run <id> [args...]       run a harness on the current directory
+spawny login <id> [--browser]   sign a harness in (kept between runs)
+spawny shell <id>               bash inside the harness container
+spawny list                     harnesses and whether they are installed
+spawny build <id>... | --all    install ahead of time
+spawny update <id>... | --all   reinstall to get the latest release (--base also refreshes Node/Debian)
+spawny reset <id>               delete a harness's saved logins, settings and history
+spawny env set <NAME>           store an API key (prompted, hidden)
+spawny prune                    remove outdated images
+spawny doctor                   check Podman
+```
+
+Arguments after the harness id go to the harness: `spawny run codex --model gpt-5`.
+
+### How it works
+
+- **Images.** A shared base image (Debian + Node.js, Python/uv, git, ripgrep...)
+  is built once, then each harness gets a thin layer built the first time you
+  launch it. Image tags are content hashes of the recipes, so changing a recipe
+  rebuilds automatically.
+- **Your project.** The current directory is mounted read-write at
+  `/workspace/<folder-name>`. On Linux, rootless Podman's `keep-id` maps your
+  user to the container user, so files the agent creates belong to you.
+- **Logins and settings.** Each harness has its own volume (`spawny-home-<id>`)
+  mounted as its home directory: you sign in once and stay signed in.
+  `spawny reset <id>` deletes it.
+- **API keys.** Variables a harness asks for (e.g. `ANTHROPIC_API_KEY`) are
+  passed from your environment when set, otherwise from Spawny's config file
+  (`spawny env set`). Values are never put on the command line.
+
+### Signing in (OAuth in a container)
+
+Browser logins usually redirect to a server the agent runs on
+`localhost:<port>` (Codex uses 1455). Inside a container that server is on the
+container's own `localhost`, which your browser cannot reach. Spawny handles
+this in three ways:
+
+1. **No-redirect logins first.** `spawny login <id>` uses a device code or
+   paste-the-code flow when the harness has one (`codex login --device-auth`,
+   `claude auth login`).
+2. **Callback bridge.** For harnesses that need the redirect (`spawny login codex --browser`,
+   or a `/login` inside the agent), Spawny publishes the callback port on your
+   machine's `127.0.0.1` and forwards it to the server on the container's
+   loopback.
+3. **Opening your browser.** Inside the container, `xdg-open` and `$BROWSER`
+   hand the URL to Spawny, which opens it in your normal browser (only
+   `http`/`https` URLs). The URL is also printed in case that fails.
+
+### T3 Code
+
+`spawny run t3code` starts the T3 Code web UI on http://localhost:3773 and
+opens its pairing link. It drives the Codex and Claude Code installed in its
+container and reuses the logins from `spawny login codex` and `spawny login claude`.
+
+## Configuration
+
+`~/.config/spawny/config.yaml` (Linux) or `%AppData%\spawny\config.yaml` (Windows):
+
+```yaml
+podman: podman            # podman executable (or set SPAWNY_PODMAN)
+env:                      # used when the variable is not set in your shell
+  ANTHROPIC_API_KEY: sk-ant-...
+harnesses:
+  claude:
+    args: [--model, opus] # always passed to `spawny run claude`
+    env:
+      SOME_FLAG: "1"      # always set for this harness
+```
+
+### Adding or overriding a harness
+
+Drop a YAML file in `~/.config/spawny/harnesses/`. A file with the same `id`
+as a built-in one replaces it.
+
+```yaml
+id: aider
+name: Aider
+vendor: Aider
+install: |
+  uv tool install --python 3.12 aider-chat
+command: [aider]
+env: [ANTHROPIC_API_KEY, OPENAI_API_KEY]
+```
+
+Fields: `install` (bash, run as root at build time), `command`, `env` (keys to
+forward), `set_env`, `login_headless`, `login`, `callback_ports`, `ports`,
+`open_url`, `share` (reuse another harness's home), `notes`. See
+[`harnesses/`](harnesses) for examples.
+
+## Development
+
+```
+make test          # unit tests
+make integration   # builds real images with Podman
+make cross         # Linux and Windows binaries in dist/
+```

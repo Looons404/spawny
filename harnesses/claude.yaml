@@ -1,0 +1,15 @@
+id: claude
+name: Claude Code
+vendor: Anthropic
+description: Anthropic's agentic coding tool for the terminal.
+homepage: https://claude.com/product/claude-code
+install: |
+  npm install -g @anthropic-ai/claude-code
+command: [claude]
+env: [ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_BASE_URL]
+set_env:
+  # Keep every Claude file (including .claude.json) in one folder, so other
+  # harnesses (T3 Code) can reuse the login.
+  CLAUDE_CONFIG_DIR: /home/agent/.claude
+  DISABLE_AUTOUPDATER: "1"
+login_headless: [claude, auth, login]

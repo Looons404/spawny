@@ -1,0 +1,9 @@
+id: crush
+name: Crush
+vendor: Charm
+description: Glamorous terminal coding agent from Charm.
+homepage: https://github.com/charmbracelet/crush
+install: |
+  npm install -g @charmland/crush
+command: [crush]
+env: [ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY, GROQ_API_KEY, XAI_API_KEY, CATWALK_URL]

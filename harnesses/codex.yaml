@@ -1,0 +1,16 @@
+id: codex
+name: Codex
+vendor: OpenAI
+description: OpenAI's coding agent CLI.
+homepage: https://developers.openai.com/codex/cli
+install: |
+  npm install -g @openai/codex
+command: [codex]
+env: [OPENAI_API_KEY]
+set_env:
+  CODEX_HOME: /home/agent/.codex
+# Device code login needs no localhost callback. `spawny login codex --browser`
+# uses the ChatGPT browser flow, whose callback server listens on port 1455.
+login_headless: [codex, login, --device-auth]
+login: [codex, login]
+callback_ports: [1455]

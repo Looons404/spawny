@@ -1,0 +1,12 @@
+id: copilot
+name: Copilot CLI
+vendor: GitHub
+description: GitHub Copilot's coding agent in the terminal.
+homepage: https://github.com/features/copilot/cli
+install: |
+  npm install -g @github/copilot
+command: [copilot]
+env: [COPILOT_GITHUB_TOKEN, GH_TOKEN, GITHUB_TOKEN]
+notes: |
+  Sign in with /login inside Copilot (GitHub device code), or pass a
+  fine-grained token with the "Copilot Requests" permission as GH_TOKEN.

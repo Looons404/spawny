@@ -1,0 +1,12 @@
+id: codebuddy
+name: CodeBuddy Code
+vendor: Tencent
+description: Tencent's coding agent CLI.
+homepage: https://www.codebuddy.ai
+install: |
+  npm install -g @tencent-ai/codebuddy-code
+command: [codebuddy]
+env: [CODEBUDDY_API_KEY]
+notes: |
+  The first launch asks which site to sign in to (China, international or
+  enterprise).
