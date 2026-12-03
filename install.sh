@@ -14,7 +14,8 @@
 #   GITHUB_TOKEN / GH_TOKEN     token for a private repository; a logged-in
 #                               `gh` CLI is used as well when needed
 # Pass --uninstall to remove Spawny, its shortcuts and the PATH lines.
-# Your harness images and logins (Podman volumes) are never touched.
+# Your harness images and logins (Podman volumes) are kept: to delete those
+# too, run `spawny uninstall` instead.
 set -eu
 
 REPO="looons404/spawny"
@@ -171,7 +172,7 @@ uninstall() {
 		strip_block "$rc"
 	done
 	rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/spawny.fish"
-	info "Spawny removed. Images and logins are kept; delete them with Podman if you want them gone."
+	info "Spawny removed. Images, logins and config are kept (\`spawny uninstall\` deletes everything)."
 	exit 0
 }
 

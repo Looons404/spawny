@@ -441,3 +441,82 @@ func (a *App) Prune() ([]string, error) {
 	}
 	return removed, nil
 }
+
+// Inventory is everything Spawny created in Podman.
+type Inventory struct {
+	Containers []string // running or stopped spawny containers
+	Images     []string // harness and base images
+	Volumes    []string // spawny-home-<id>: logins, tokens, settings, history
+}
+
+// Empty reports whether there is nothing to remove.
+func (inv Inventory) Empty() bool {
+	return len(inv.Containers)+len(inv.Images)+len(inv.Volumes) == 0
+}
+
+// List finds Spawny's containers, images and volumes. Only objects carrying
+// Spawny's label (or its volume name prefix) are listed, never other ones.
+func (a *App) List() (Inventory, error) {
+	var inv Inventory
+	filter := "label=" + image.LabelManaged + "=true"
+	out, err := a.Podman.Output("ps", "--all", "--filter", filter, "--format", "{{.Names}}")
+	if err != nil {
+		return inv, err
+	}
+	inv.Containers = lines(out)
+	if out, err = a.Podman.Output("images", "--filter", filter, "--format", "{{.ID}} {{.Repository}}:{{.Tag}}"); err != nil {
+		return inv, err
+	}
+	seen := map[string]bool{}
+	for _, l := range lines(out) {
+		id, name, _ := strings.Cut(l, " ")
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		if strings.Contains(name, "<none>") {
+			name = id
+		}
+		inv.Images = append(inv.Images, name)
+	}
+	if out, err = a.Podman.Output("volume", "ls", "--format", "{{.Name}}"); err != nil {
+		return inv, err
+	}
+	for _, v := range lines(out) {
+		if strings.HasPrefix(v, image.HomeVolume("")) {
+			inv.Volumes = append(inv.Volumes, v)
+		}
+	}
+	return inv, nil
+}
+
+// Remove deletes an inventory: containers first (they hold the volumes and
+// images), then volumes and images. It keeps going and returns the failures.
+func (a *App) Remove(inv Inventory) []error {
+	var errs []error
+	run := func(args ...string) {
+		if _, err := a.Podman.Output(args...); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if len(inv.Containers) > 0 {
+		run(append([]string{"rm", "--force", "--time", "2"}, inv.Containers...)...)
+	}
+	if len(inv.Volumes) > 0 {
+		run(append([]string{"volume", "rm", "--force"}, inv.Volumes...)...)
+	}
+	if len(inv.Images) > 0 {
+		run(append([]string{"rmi", "--force"}, inv.Images...)...)
+	}
+	return errs
+}
+
+func lines(s string) []string {
+	var out []string
+	for _, l := range strings.Split(s, "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}

@@ -63,7 +63,7 @@ $ claude                 # or just type its usual command (see Shortcuts)
    ```
    gh api repos/looons404/spawny/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
    ```
-   `sh install.sh --uninstall` removes Spawny, its shortcuts and the `PATH` lines.
+   To remove Spawny, see [Uninstall](#uninstall).
 
    Or build it with Go 1.26+: `go install github.com/looons404/spawny/cmd/spawny@latest`.
 3. Check everything is ready: `spawny doctor`.
@@ -83,6 +83,7 @@ spawny update <id>... | --all   reinstall to get the latest release (--base also
 spawny reset <id>               delete a harness's saved logins, settings and history
 spawny env set <NAME>           store an API key (prompted, hidden)
 spawny prune                    remove outdated images
+spawny uninstall [--yes]        remove Spawny and everything it created
 spawny doctor                   check Podman
 ```
 
@@ -154,6 +155,26 @@ this in three ways:
 `spawny run t3code` starts the T3 Code web UI on http://localhost:3773 and
 opens its pairing link. It drives the Codex and Claude Code installed in its
 container and reuses the logins from `spawny login codex` and `spawny login claude`.
+
+## Uninstall
+
+```
+spawny uninstall
+```
+
+It lists what it will delete, asks, then removes:
+
+- Spawny's Podman containers (running agents are stopped) and images;
+- the `spawny-home-<id>` volumes: logins, OAuth tokens, settings and history;
+- the config directory, with the API keys saved by `spawny env set`;
+- the `claude`, `codex`... shortcuts;
+- the `spawny` binary and the `PATH` lines the install script added.
+
+Only what Spawny created is touched: your other containers, images and
+volumes, and native installs of the agents, stay. `--keep-binary` deletes the
+data but keeps Spawny installed; `--yes` skips the question (needed when not
+in a terminal). `sh install.sh --uninstall` does the opposite: it removes the
+binary, shortcuts and `PATH` lines but keeps images, logins and config.
 
 ## Configuration
 

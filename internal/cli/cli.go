@@ -82,6 +82,7 @@ Run without arguments for an interactive picker.`,
 	root.AddCommand(
 		runCmd(), loginCmd(), shellCmd(), listCmd(), buildCmd(), updateCmd(),
 		linkCmd(), unlinkCmd(), resetCmd(), pruneCmd(), envCmd(), doctorCmd(), infoCmd(), exportCmd(),
+		uninstallCmd(),
 	)
 	return root
 }
@@ -378,8 +379,10 @@ func resetCmd() *cobra.Command {
 	return c
 }
 
+func stdinIsTerminal() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
+
 func confirm(q string) bool {
-	if !term.IsTerminal(int(os.Stdin.Fd())) {
+	if !stdinIsTerminal() {
 		return false
 	}
 	fmt.Printf("%s [y/N] ", q)
