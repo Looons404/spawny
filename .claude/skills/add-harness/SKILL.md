@@ -101,6 +101,9 @@ completes.
 - Add the id to the list in `internal/harness/harness_test.go`
   (`TestBuiltinManifestsLoad`).
 - Add a row to the harness table in `README.md`.
+- Add its logo as `logos/<id>.png` (see `logos/README.md`); the picker falls
+  back to a default logo, but `TestEveryBuiltinHarnessHasALogo` requires one
+  for built-in harnesses.
 - If the harness needed Go changes (new manifest field, entrypoint change in
   `images/base/`), add tests in the matching package; changing anything in
   `images/base/` changes the base image hash and rebuilds every image.

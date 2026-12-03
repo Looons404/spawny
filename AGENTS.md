@@ -6,7 +6,8 @@ and launches them on the current directory.
 - Layout: `cmd/spawny` (entry), `internal/cli` (cobra commands),
   `internal/app` (image builds and launch plans), `internal/image`
   (Containerfile rendering), `internal/runtime` (podman wrapper),
-  `internal/browser` (URL bridge to the host browser), `internal/tui` (picker),
+  `internal/browser` (URL bridge to the host browser), `internal/tui` (picker
+  and its spinning logos from `logos/*.png`),
   `internal/shim` (`claude`, `codex`... shortcuts on the host PATH),
   `harnesses/*.yaml` (one manifest per harness), `images/base` (base image),
   `install.sh` / `install.ps1` (release installers).

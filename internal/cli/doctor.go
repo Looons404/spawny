@@ -45,6 +45,12 @@ func doctorCmd() *cobra.Command {
 					where = "NOT in PATH: `claude`, `codex`... will not start through Spawny"
 				}
 				info("commands", set.Dir+" ("+where+")")
+				links, _ := set.List()
+				for _, name := range shim.Names(links) {
+					for _, line := range conflictNotes(set, name) {
+						fmt.Println("       " + strings.ReplaceAll(line, "\n", "\n       "))
+					}
+				}
 			}
 			path, err := a.Podman.LookPath()
 			check(err == nil, "podman installed", firstNonEmpty(path, errString(err)))

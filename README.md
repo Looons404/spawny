@@ -71,7 +71,7 @@ $ claude                 # or just type its usual command (see Shortcuts)
 ## Usage
 
 ```
-spawny                          interactive picker (type to filter, enter to run)
+spawny                          interactive picker (type to filter, enter to run; the selected harness's logo spins on the right)
 spawny run <id> [args...]       run a harness on the current directory
 spawny login <id> [--browser]   sign a harness in (kept between runs)
 spawny shell <id>               bash inside the harness container
@@ -104,6 +104,16 @@ When a harness is installed, Spawny also links its usual command: typing
 - `spawny unlink claude` removes the shortcut and keeps it removed. Set
   `auto_link: false` in the config to never link automatically.
 - Spawny never overwrites a file it did not write in that directory.
+
+**Already have Claude Code (or Codex...) installed natively?** Nothing breaks
+and nothing is removed: the shortcut lives in its own directory and `PATH`
+order decides which one runs. With the install script's setup, `claude` goes
+through Spawny and your native install stays reachable by its full path
+(`spawny link` and `spawny doctor` print it). If your native install's
+directory comes first in `PATH`, `claude` keeps running the native one and
+Spawny tells you so. `spawny unlink claude` gives the command back. Tools that
+start `claude` or `codex` from `PATH` themselves (some editors, scripts) also
+get the Spawny version while the shortcut wins.
 
 ### How it works
 

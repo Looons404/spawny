@@ -119,3 +119,29 @@ func TestDirOverride(t *testing.T) {
 		t.Errorf("Dir = %s", d)
 	}
 }
+
+func TestOthers(t *testing.T) {
+	root := t.TempDir()
+	native := filepath.Join(root, "native")
+	late := filepath.Join(root, "late")
+	for _, d := range []string{native, late} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(d, "claude"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := &Set{Dir: filepath.Join(root, "shims"), OS: "linux"}
+	sep := string(os.PathListSeparator)
+	before, after := s.Others("claude", strings.Join([]string{native, s.Dir, late}, sep))
+	if len(before) != 1 || before[0] != filepath.Join(native, "claude") {
+		t.Errorf("before = %v", before)
+	}
+	if len(after) != 1 || after[0] != filepath.Join(late, "claude") {
+		t.Errorf("after = %v", after)
+	}
+	if b, a := s.Others("codex", native); len(b)+len(a) != 0 {
+		t.Errorf("codex found: %v %v", b, a)
+	}
+}

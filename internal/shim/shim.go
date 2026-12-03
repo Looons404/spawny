@@ -12,7 +12,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	goruntime "runtime"
@@ -250,17 +249,48 @@ func cleanDir(p, goos string) string {
 	return p
 }
 
-// Shadow returns another executable called name that comes before the shim
-// directory in PATH (so it would run instead of the shim), or "".
-func (s *Set) Shadow(name string) string {
-	path, err := exec.LookPath(name)
-	if err != nil {
-		return ""
+// Others lists the other programs called name in pathEnv (a native install of
+// the same tool, for instance): before are found ahead of the shim directory
+// and run instead of the shim; after are hidden by it.
+func (s *Set) Others(name, pathEnv string) (before, after []string) {
+	sep := string(os.PathListSeparator)
+	exts := []string{""}
+	if s.OS == "windows" {
+		sep = ";"
+		exts = []string{".exe", ".cmd", ".bat", ".com", ".ps1"}
 	}
-	if cleanDir(filepath.Dir(path), s.OS) == cleanDir(s.Dir, s.OS) {
-		return ""
+	shimDir := cleanDir(s.Dir, s.OS)
+	passed, seen := false, map[string]bool{}
+	for _, dir := range strings.Split(pathEnv, sep) {
+		if dir == "" {
+			continue
+		}
+		if cleanDir(dir, s.OS) == shimDir {
+			passed = true
+			continue
+		}
+		for _, ext := range exts {
+			p := filepath.Join(dir, name+ext)
+			if seen[cleanDir(p, s.OS)] || !isExecutable(p, s.OS) {
+				continue
+			}
+			seen[cleanDir(p, s.OS)] = true
+			if passed {
+				after = append(after, p)
+			} else {
+				before = append(before, p)
+			}
+		}
 	}
-	return path
+	return before, after
+}
+
+func isExecutable(p, goos string) bool {
+	fi, err := os.Stat(p)
+	if err != nil || fi.IsDir() {
+		return false
+	}
+	return goos == "windows" || fi.Mode()&0o111 != 0
 }
 
 func shellQuote(s string) string {

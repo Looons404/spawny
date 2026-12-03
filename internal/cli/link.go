@@ -216,10 +216,28 @@ func printPathAdvice(w *os.File, set *shim.Set, names []string) {
 		return
 	}
 	for _, n := range names {
-		if other := set.Shadow(n); other != "" {
-			fmt.Fprintf(w, "note: %s comes before %s in PATH, so `%s` still runs it. Move %s to the front of PATH to use Spawny's.\n", other, set.Dir, n, set.Dir)
+		for _, line := range conflictNotes(set, n) {
+			fmt.Fprintln(w, line)
 		}
 	}
+}
+
+// conflictNotes explains how a shortcut and another install of the same
+// command (e.g. a native Claude Code) coexist. Nothing is ever deleted: PATH
+// order decides which one runs.
+func conflictNotes(set *shim.Set, name string) []string {
+	before, after := set.Others(name, os.Getenv("PATH"))
+	var out []string
+	if len(before) > 0 {
+		out = append(out, fmt.Sprintf(
+			"note: %s comes before %s in PATH, so `%s` still runs it, not Spawny.\n      Put %s first in PATH (re-run the install script) or use `spawny run` directly.",
+			before[0], set.Dir, name, set.Dir))
+	} else if len(after) > 0 {
+		out = append(out, fmt.Sprintf(
+			"note: you also have %s installed (%s). It is untouched: `%s` now goes through Spawny,\n      run that path to use it directly, or `spawny unlink` to give `%s` back.",
+			name, after[0], name, name))
+	}
+	return out
 }
 
 func shellRC() string {

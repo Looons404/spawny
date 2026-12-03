@@ -134,7 +134,7 @@ try {
         if ($out -match '-> spawny run') {
             Write-Host ''
             Write-Host 'Commands that now start through Spawny:'
-            $out.Split("`n") | Where-Object { $_ -match '-> spawny run|^note:' } | ForEach-Object { Write-Host "  $($_.TrimEnd())" }
+            $out.Split("`n") | Where-Object { $_ -match '-> spawny run|^note:|^      ' } | ForEach-Object { Write-Host "  $($_.TrimEnd())" }
         }
     } else {
         Write-Host ''

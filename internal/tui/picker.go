@@ -3,7 +3,9 @@ package tui
 
 import (
 	"fmt"
+	"math"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -44,6 +46,24 @@ type model struct {
 	loadErr  string
 	result   Result
 	statusFn func() (map[string]Status, error)
+
+	// Spinning logo of the selected harness.
+	angle         float64
+	width, height int
+	dark          bool
+	logos         map[string]*sprite
+}
+
+type tickMsg struct{}
+
+// spin advances the logo: one turn in about three seconds.
+const (
+	frameDelay = 60 * time.Millisecond
+	frameStep  = 2 * math.Pi * 60 / 3000
+)
+
+func tick() tea.Cmd {
+	return tea.Tick(frameDelay, func(time.Time) tea.Msg { return tickMsg{} })
 }
 
 var (
@@ -58,7 +78,10 @@ var (
 // Pick shows the picker. statusFn is called in the background to show which
 // harnesses are installed.
 func Pick(all []*harness.Harness, statusFn func() (map[string]Status, error)) (Result, error) {
-	m := model{all: all, status: map[string]Status{}, statusFn: statusFn}
+	m := model{
+		all: all, status: map[string]Status{}, statusFn: statusFn,
+		dark: lipgloss.HasDarkBackground(), logos: map[string]*sprite{},
+	}
 	out, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
 	if err != nil {
 		return Result{}, err
@@ -67,13 +90,22 @@ func Pick(all []*harness.Harness, statusFn func() (map[string]Status, error)) (R
 }
 
 func (m model) Init() tea.Cmd {
-	return func() tea.Msg {
+	return tea.Batch(func() tea.Msg {
 		st, err := m.statusFn()
 		if err != nil {
 			return errMsg(err.Error())
 		}
 		return statusMsg(st)
+	}, tick())
+}
+
+func (m model) logo(id string) *sprite {
+	if s, ok := m.logos[id]; ok {
+		return s
 	}
+	s := loadLogo(id, m.dark)
+	m.logos[id] = s
+	return s
 }
 
 type errMsg string
@@ -94,7 +126,13 @@ func (m model) visible() []*harness.Harness {
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	prev := m.cursor
 	switch msg := msg.(type) {
+	case tickMsg:
+		m.angle = math.Mod(m.angle+frameStep, 2*math.Pi)
+		return m, tick()
+	case tea.WindowSizeMsg:
+		m.width, m.height = msg.Width, msg.Height
 	case statusMsg:
 		m.status = msg
 	case errMsg:
@@ -141,12 +179,15 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.cursor = 0
 		}
 	}
+	if m.cursor != prev {
+		m.angle = 0 // a new logo starts facing you
+	}
 	return m, nil
 }
 
 func (m model) View() string {
 	var b strings.Builder
-	b.WriteString(titleStyle.Render("spawny") + dimStyle.Render("  launch a coding agent in an isolated container") + "\n\n")
+	header := titleStyle.Render("spawny") + dimStyle.Render("  launch a coding agent in an isolated container") + "\n\n"
 	if m.filter != "" {
 		b.WriteString(filterStyle.Render("filter: "+m.filter) + "\n\n")
 	}
@@ -181,6 +222,9 @@ func (m model) View() string {
 		}
 		b.WriteString(fmt.Sprintf(" %s %s  %s\n", mark, line, state))
 	}
+	body := strings.TrimRight(b.String(), "\n")
+	b.Reset()
+	b.WriteString(header + m.withLogo(body, vis) + "\n")
 	if m.loadErr != "" {
 		b.WriteString("\n" + dimStyle.Render("status unavailable: "+m.loadErr) + "\n")
 	}
@@ -191,4 +235,26 @@ func (m model) View() string {
 	}
 	b.WriteString("\n" + helpStyle.Render("type to filter · ↑/↓ move · enter run · ctrl+l login · ctrl+s shell · ctrl+u update · esc quit") + "\n")
 	return b.String()
+}
+
+// withLogo puts the spinning logo of the selected harness to the right of
+// the list, when the terminal is wide and tall enough.
+func (m model) withLogo(list string, vis []*harness.Harness) string {
+	if len(vis) == 0 || m.cursor >= len(vis) {
+		return list
+	}
+	const gap = 2
+	w := lipgloss.Width(list)
+	if m.width > 0 && w+gap+canvasW > m.width {
+		return list
+	}
+	if m.height > 0 && m.height < canvasH/2+4 {
+		return list
+	}
+	s := m.logo(vis[m.cursor].ID)
+	if s == nil {
+		return list
+	}
+	list = lipgloss.NewStyle().Width(w).Render(list)
+	return lipgloss.JoinHorizontal(lipgloss.Top, list, strings.Repeat(" ", gap), s.render(m.angle))
 }

@@ -244,7 +244,7 @@ if has podman; then
 	case "$out" in *"-> spawny run"*)
 		info ""
 		info "Commands that now start through Spawny:"
-		printf '%s\n' "$out" | grep -e '-> spawny run' -e '^note:' | sed 's/^/  /'
+		printf '%s\n' "$out" | grep -e '-> spawny run' -e '^note:' -e '^      ' | sed 's/^/  /'
 		;;
 	esac
 else
