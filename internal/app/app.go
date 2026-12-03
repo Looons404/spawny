@@ -25,6 +25,7 @@ import (
 	"github.com/looons404/spawny/internal/harness"
 	"github.com/looons404/spawny/internal/image"
 	"github.com/looons404/spawny/internal/runtime"
+	"github.com/looons404/spawny/internal/tui"
 )
 
 // App is the Spawny engine.
@@ -92,7 +93,6 @@ func (a *App) EnsureBase(force bool) error {
 	if !force && a.Podman.ImageExists(tag) {
 		return nil
 	}
-	a.logf("building base image %s (first run only, this takes a minute)", tag)
 	pull := "missing"
 	if force {
 		pull = "newer"
@@ -100,6 +100,10 @@ func (a *App) EnsureBase(force bool) error {
 	return a.build(a.Base, tag, force, pull, map[string]string{
 		image.LabelManaged: "true",
 		image.LabelHarness: "base",
+	}, buildText{
+		plain: fmt.Sprintf("building base image %s (first run only, this takes a minute)", tag),
+		title: "Preparing the base image (first run only)",
+		done:  "Base image ready",
 	})
 }
 
@@ -115,9 +119,16 @@ func (a *App) EnsureImage(h *harness.Harness, o BuildOptions) (string, error) {
 	if !o.Force && !o.ForceBase && a.Podman.ImageExists(tag) {
 		return tag, nil
 	}
-	a.logf("installing %s into image %s", h.Name, tag)
+	text := buildText{
+		plain: fmt.Sprintf("installing %s into image %s", h.Name, tag),
+		title: "Installing " + h.Name,
+		done:  "Installed " + h.Name,
+	}
+	if (o.Force || o.ForceBase) && a.Podman.ImageExists(tag) {
+		text.title, text.done = "Updating "+h.Name, "Updated "+h.Name
+	}
 	ctx := image.HarnessContext(h, a.BaseTag())
-	if err := a.build(ctx, tag, o.Force || o.ForceBase, "never", nil); err != nil {
+	if err := a.build(ctx, tag, o.Force || o.ForceBase, "never", nil, text); err != nil {
 		return "", err
 	}
 	if a.Installed != nil {
@@ -126,7 +137,11 @@ func (a *App) EnsureImage(h *harness.Harness, o BuildOptions) (string, error) {
 	return tag, nil
 }
 
-func (a *App) build(c *image.Context, tag string, noCache bool, pull string, labels map[string]string) error {
+// buildText is what is shown while an image builds: plain is the log line
+// when the output is not a terminal, title and done label the progress bar.
+type buildText struct{ plain, title, done string }
+
+func (a *App) build(c *image.Context, tag string, noCache bool, pull string, labels map[string]string, text buildText) error {
 	dir, err := os.MkdirTemp("", "spawny-build-")
 	if err != nil {
 		return err
@@ -135,9 +150,20 @@ func (a *App) build(c *image.Context, tag string, noCache bool, pull string, lab
 	if err := c.WriteTo(dir); err != nil {
 		return err
 	}
-	return a.Podman.Build(runtime.BuildOptions{
+	opts := runtime.BuildOptions{
 		ContextDir: dir, Tag: tag, NoCache: noCache, Pull: pull, Labels: labels,
-	})
+	}
+	f, isFile := a.Log.(*os.File)
+	if !isFile || !colorOK(a.Log) || os.Getenv("SPAWNY_BUILD_OUTPUT") == "raw" {
+		a.logf("%s", text.plain)
+		return a.Podman.Build(opts)
+	}
+	p := tui.NewBuildProgress(f, text.title, text.done)
+	opts.Stdout, opts.Stderr = p, p
+	p.Start()
+	err = a.Podman.Build(opts)
+	p.Finish(err)
+	return err
 }
 
 // Mode is what a launch runs.

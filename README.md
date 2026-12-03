@@ -121,7 +121,9 @@ get the Spawny version while the shortcut wins.
 - **Images.** A shared base image (Debian + Node.js, Python/uv, git, ripgrep...)
   is built once, then each harness gets a thin layer built the first time you
   launch it. Image tags are content hashes of the recipes, so changing a recipe
-  rebuilds automatically.
+  rebuilds automatically. In a terminal, builds show a progress bar (the full
+  build output is printed only if a build fails, and saved to a log file);
+  `SPAWNY_BUILD_OUTPUT=raw` shows podman's output as it comes instead.
 - **Your project.** The current directory is mounted read-write at
   `/workspace/<folder-name>`. On Linux, rootless Podman's `keep-id` maps your
   user to the container user, so files the agent creates belong to you.

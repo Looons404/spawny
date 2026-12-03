@@ -49,6 +49,7 @@ type model struct {
 
 	// Spinning logo of the selected harness.
 	angle         float64
+	frame         int
 	width, height int
 	dark          bool
 	logos         map[string]*sprite
@@ -130,6 +131,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tickMsg:
 		m.angle = math.Mod(m.angle+frameStep, 2*math.Pi)
+		m.frame++
 		return m, tick()
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -205,7 +207,7 @@ func (m model) View() string {
 		mark := dimStyle.Render("·")
 		state := dimStyle.Render("not installed")
 		if !known && m.loadErr == "" {
-			state = dimStyle.Render("…")
+			state = dimStyle.Render(string(spinnerFrames[m.frame/2%len(spinnerFrames)]) + " checking")
 		}
 		if st.Built {
 			mark = okStyle.Render("●")

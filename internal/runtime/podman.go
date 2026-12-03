@@ -90,6 +90,9 @@ type BuildOptions struct {
 	// Pull is passed as --pull=<value> (e.g. "missing", "never", "newer").
 	Pull   string
 	Labels map[string]string
+	// Stdout and Stderr, when set, receive the build output instead of the
+	// Podman's own writers (e.g. a progress display).
+	Stdout, Stderr io.Writer
 }
 
 // Build builds an image, streaming output to Stdout/Stderr.
@@ -107,8 +110,13 @@ func (p *Podman) Build(o BuildOptions) error {
 	args = append(args, ".")
 	cmd := exec.Command(p.Bin, args...)
 	cmd.Dir = o.ContextDir
-	cmd.Stdout = p.Stdout
-	cmd.Stderr = p.Stderr
+	cmd.Stdout, cmd.Stderr = p.Stdout, p.Stderr
+	if o.Stdout != nil {
+		cmd.Stdout = o.Stdout
+	}
+	if o.Stderr != nil {
+		cmd.Stderr = o.Stderr
+	}
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("building %s: %w", o.Tag, err)
 	}
