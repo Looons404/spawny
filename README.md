@@ -29,8 +29,8 @@ $ claude                 # or just type its usual command (see Shortcuts)
 | `fx` | fx | Vercel |
 | `grok` | Grok Build | xAI |
 | `kilo` | Kilo Code CLI | Kilo Code |
-| `opencode` | OpenCode | SST |
-| `pi` | Pi | Mario Zechner |
+| `opencode` | OpenCode | Anomaly |
+| `pi` | Pi | Earendil |
 | `qwen` | Qwen Code | Alibaba |
 | `t3code` | T3 Code (web UI) | T3 Tools |
 
