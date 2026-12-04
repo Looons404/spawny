@@ -43,7 +43,7 @@ $ claude                 # or just type its usual command (see Shortcuts)
    - **Windows**: install Podman Desktop or the Podman CLI, then `podman machine init` and `podman machine start` (uses WSL2).
 2. Install Spawny with the install script. It downloads the latest release,
    checks its checksum, and puts Spawny and its shortcuts directory in your
-   `PATH`. Run it again to update.
+   `PATH`. Update later with `spawny update spawny` (or run the script again).
    - **Linux**:
      ```
      curl -fsSL https://raw.githubusercontent.com/looons404/spawny/main/install.sh | sh
@@ -80,6 +80,7 @@ spawny build <id>... | --all    install ahead of time
 spawny link [<id>...] [--all]   make `claude`, `codex`... start through Spawny
 spawny unlink <id>... | --all   give a command back to the system
 spawny update <id>... | --all   reinstall to get the latest release (--base also refreshes Node/Debian)
+spawny update spawny[@v0.3.0]   update Spawny itself to its latest (or a given) release
 spawny reset <id>               delete a harness's saved logins, settings and history
 spawny env set <NAME>           store an API key (prompted, hidden)
 spawny prune                    remove outdated images

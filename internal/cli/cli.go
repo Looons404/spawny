@@ -18,6 +18,7 @@ import (
 	"github.com/looons404/spawny/internal/config"
 	"github.com/looons404/spawny/internal/harness"
 	"github.com/looons404/spawny/internal/image"
+	"github.com/looons404/spawny/internal/selfupdate"
 	"github.com/looons404/spawny/internal/shim"
 	"github.com/looons404/spawny/internal/tui"
 )
@@ -50,6 +51,7 @@ func IsExit(err error) bool {
 
 // Execute runs the CLI.
 func Execute() error {
+	selfupdate.CleanupOld()
 	root := newRoot()
 	return root.Execute()
 }
@@ -344,10 +346,6 @@ func buildLike(use, short string, force bool) *cobra.Command {
 
 func buildCmd() *cobra.Command {
 	return buildLike("build", "Install harnesses ahead of time (build their images)", false)
-}
-
-func updateCmd() *cobra.Command {
-	return buildLike("update", "Reinstall harnesses to get their latest release", true)
 }
 
 func resetCmd() *cobra.Command {
