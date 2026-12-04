@@ -5,7 +5,8 @@
 #
 # Downloads the latest release from GitHub, checks its checksum, installs the
 # binary, and puts both Spawny and its command directory (where `claude`,
-# `codex`, `pi`... shortcuts go) in your PATH. Running it again updates Spawny.
+# `codex`, `pi`... shortcuts go) in your PATH. Running it again updates Spawny
+# (so does `spawny update spawny`).
 #
 # Settings (environment variables):
 #   SPAWNY_VERSION=v0.2.0       install this version instead of the latest
