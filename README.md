@@ -24,15 +24,23 @@ $ claude                 # or just type its usual command (see Shortcuts)
 | `codex` | Codex | OpenAI |
 | `copilot` | Copilot CLI | GitHub |
 | `crush` | Crush | Charm |
+| `deepseek` | DeepSeek Harness (web UI, `dsh`) | DeepSeek |
 | `droid` | Droid | Factory |
 | `freebuff` | Freebuff | Codebuff |
 | `fx` | fx | Vercel |
 | `grok` | Grok Build | xAI |
 | `kilo` | Kilo Code CLI | Kilo Code |
+| `kimi` | Kimi Code | Moonshot AI |
+| `kiro` | Kiro CLI (`kiro-cli`) | AWS |
+| `mimo` | MiMo Code | Xiaomi |
+| `minimax` | MiniMax Code (`mcode`) | MiniMax |
+| `muse` | Muse Code | Meta |
 | `opencode` | OpenCode | Anomaly |
 | `pi` | Pi | Earendil |
 | `qwen` | Qwen Code | Alibaba |
+| `stepcode` | Step Code (`step`, shortcut `stepcode`) | StepFun |
 | `t3code` | T3 Code (web UI) | T3 Tools |
+| `vibe` | Mistral Vibe | Mistral AI |
 
 `spawny info <id>` shows how a harness is installed and which API keys it reads.
 

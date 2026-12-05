@@ -1,0 +1,22 @@
+id: kimi
+name: Kimi Code
+vendor: Moonshot AI
+description: Moonshot's coding agent for the terminal.
+homepage: https://moonshotai.github.io/kimi-code/
+install: |
+  curl -fsSL https://code.kimi.ai/kimi-code/install.sh | KIMI_NO_MODIFY_PATH=1 bash
+command: [kimi]
+# The installer writes the account region next to the binary, outside the
+# home volume, and Kimi otherwise guesses it from the time zone (UTC in the
+# container), falling back to mainland China. Pin the global site
+# (kimi.ai); mainland accounts run
+# `spawny env set KIMI_CODE_OAUTH_HOST https://auth.kimi.com`.
+env: [KIMI_API_KEY, KIMI_CODE_OAUTH_HOST]
+set_env:
+  KIMI_CODE_OAUTH_HOST: https://auth.kimi.ai
+  KIMI_CODE_NO_AUTO_UPDATE: "1"
+login_headless: [kimi, login]
+notes: |
+  `spawny login kimi` uses a device code. Kimi uses the global site
+  (kimi.ai); for a kimi.com (mainland China) account, run
+  `spawny env set KIMI_CODE_OAUTH_HOST https://auth.kimi.com` first.

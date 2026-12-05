@@ -1,0 +1,22 @@
+id: vibe
+name: Mistral Vibe
+vendor: Mistral AI
+description: Mistral's open source coding agent for the terminal.
+homepage: https://github.com/mistralai/mistral-vibe
+# Python package. The project pins Python 3.14 because some dependencies have
+# no wheels for newer versions yet; uv downloads it into the image.
+install: |
+  uv tool install --python 3.14 mistral-vibe
+command: [vibe]
+env: [MISTRAL_API_KEY]
+set_env:
+  # VIBE_* variables override config.toml; `spawny update vibe` reinstalls.
+  VIBE_ENABLE_AUTO_UPDATE: "false"
+  VIBE_ENABLE_UPDATE_CHECKS: "false"
+# Browser sign-in to Mistral AI Studio: the CLI polls console.mistral.ai, so no
+# localhost callback is involved. The same screen offers to paste an API key.
+login_headless: [vibe, --setup]
+notes: |
+  Sign in with `spawny login vibe` (Mistral account in the browser, or paste an
+  API key), or set MISTRAL_API_KEY (`spawny env set MISTRAL_API_KEY`). The key
+  is kept in ~/.vibe/.env in the harness's volume.

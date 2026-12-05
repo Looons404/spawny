@@ -1,0 +1,13 @@
+id: mimo
+name: MiMo Code
+vendor: Xiaomi
+description: Xiaomi's terminal coding agent (built on OpenCode).
+homepage: https://mimo.xiaomi.com/coder/docs
+install: |
+  curl -fsSL https://mimo.xiaomi.com/install | bash -s -- --no-modify-path
+command: [mimo]
+env: [XIAOMI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY]
+set_env:
+  MIMOCODE_DISABLE_AUTOUPDATE: "1"
+# MiMo sign-in shows a URL and asks to paste the code back: no callback.
+login_headless: [mimo, providers, login]

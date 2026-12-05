@@ -1,0 +1,15 @@
+id: kiro
+name: Kiro CLI
+vendor: AWS
+description: Kiro's agentic coding assistant for the terminal.
+homepage: https://kiro.dev
+install: |
+  curl -fsSL https://cli.kiro.dev/install | bash -s -- --force --no-modify-path
+command: [kiro-cli]
+env: [KIRO_API_KEY]
+# Builder ID, Google, GitHub and Identity Center all work with a device code.
+login_headless: [kiro-cli, login, --use-device-flow]
+notes: |
+  Its auto-updater cannot write to the image: turn it off with
+  `spawny shell kiro -c 'kiro-cli settings app.disableAutoupdates true'` and
+  use `spawny update kiro`.

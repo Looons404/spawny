@@ -1,0 +1,29 @@
+id: deepseek
+name: DeepSeek Harness
+vendor: DeepSeek
+description: DeepSeek's agent harness, served as a browser UI.
+homepage: https://github.com/deepseek-ai/deepseek-harness
+# Only pre-releases are published so far: a bare package name resolves to
+# `*`, which skips them, hence @latest.
+# dsh refuses wildcard bind addresses, so the wrapper binds the container's
+# own interface address, the one published ports reach. Spawny publishes the
+# port on the host's 127.0.0.1 only.
+install: |
+  npm install -g @deepseek-ai/dsh@latest
+  cat > /usr/local/bin/spawny-dsh-web <<'SH'
+  #!/bin/sh
+  ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+  [ -n "$ip" ] || ip=$(ip -o -4 addr show scope global | awk '{split($4,a,"/"); print a[1]; exit}')
+  exec dsh web --host "$ip" --port 3080 --public-url http://localhost:3080/ --trusted-host localhost:3080 "$@"
+  SH
+  chmod 0755 /usr/local/bin/spawny-dsh-web
+command: [spawny-dsh-web]
+bin: dsh
+version: [dsh, --version]
+env: [DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL]
+ports: [3080]
+notes: |
+  The web UI is served on http://localhost:3080 and opens in your browser
+  with its access token (the address printed in the terminal has it too).
+  Add your DeepSeek API key in the UI or with
+  `spawny env set DEEPSEEK_API_KEY`.

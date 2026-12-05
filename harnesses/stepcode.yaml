@@ -1,0 +1,19 @@
+id: stepcode
+name: Step Code
+vendor: StepFun
+description: StepFun's terminal coding agent.
+homepage: https://platform.stepfun.com
+install: |
+  curl -fsSL https://static-openapi.stepfun.com/stepcode/install.sh | STEP_NO_MODIFY_PATH=1 bash
+command: [step]
+# `step` on the host is often Smallstep's certificate CLI.
+bin: stepcode
+env: [STEP_API_KEY]
+set_env:
+  STEPCODE_DISABLE_UPDATE_CHECK: "1"
+# Browser sign-in that polls platform.stepfun.com: no localhost callback.
+login_headless: [step, login]
+notes: |
+  The host shortcut is `stepcode` (not `step`, which is often Smallstep's
+  CLI). On first start Step installs its StepPage MCP server from
+  dl.stepfun.com into its volume.
