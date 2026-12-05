@@ -1,0 +1,18 @@
+id: muse
+name: Muse Code
+vendor: Meta
+description: Meta's terminal coding agent.
+homepage: https://dev.meta.ai
+# The installer drops a launcher script plus the release binary it fetched
+# from lookaside.facebook.com into ~/.local/bin.
+install: |
+  curl -fsSL https://dev.meta.ai/install.sh | MUSE_NO_MODIFY_PATH=1 bash
+command: [muse]
+env: [META_API_KEY]
+set_env:
+  MUSE_NO_AUTO_UPDATE: "1"
+# Device code: approve a code at auth.meta.com.
+login_headless: [muse, login]
+notes: |
+  Sign in with your Meta account (`spawny login muse`), or set META_API_KEY,
+  which takes priority over the account login.

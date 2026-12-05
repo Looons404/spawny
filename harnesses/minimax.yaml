@@ -1,0 +1,20 @@
+id: minimax
+name: MiniMax Code
+vendor: MiniMax
+description: MiniMax's terminal coding agent.
+homepage: https://www.minimax.io
+# The vendor script (filecdn.minimax.chat) wraps this same npm package with
+# its own Node runtime; the base image already has Node 24.
+install: |
+  npm install -g @minimax-ai/code
+command: [mcode]
+env: [MINIMAX_API_KEY, MINIMAX_CN_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY, DEEPSEEK_API_KEY]
+# MiniMax sign-in uses a device code. ChatGPT sign-in, from the provider list
+# inside mcode, listens on port 1455.
+login_headless: [mcode, login]
+callback_ports: [1455]
+notes: |
+  `spawny login minimax` signs in to your MiniMax account (add
+  `--region cn` with `spawny shell minimax -c 'mcode login --region cn'` for
+  minimaxi.com). Its self-updater cannot write to the image: use
+  `spawny update minimax`.

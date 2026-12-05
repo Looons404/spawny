@@ -16,7 +16,8 @@ func TestBuiltinManifestsLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"antigravity", "claude", "cline", "codebuddy", "codex", "copilot", "crush",
-		"droid", "freebuff", "fx", "grok", "kilo", "opencode", "pi", "qwen", "t3code", "vibe"}
+		"deepseek", "droid", "freebuff", "fx", "grok", "kilo", "kimi", "kiro", "mimo", "minimax",
+		"muse", "opencode", "pi", "qwen", "stepcode", "t3code", "vibe"}
 	for _, id := range want {
 		if _, err := r.Get(id); err != nil {
 			t.Errorf("missing builtin harness %s: %v", id, err)
