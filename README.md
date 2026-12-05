@@ -46,6 +46,13 @@ $ claude                 # or just type its usual command (see Shortcuts)
 
 ## Install
 
+### Installation video
+_(the quality of this video is horrible because GitHub's upload limit is 10mb)_
+
+
+https://github.com/user-attachments/assets/54d06905-92ac-4df0-805b-9b5ddf78de7f
+
+### Quick start
 1. Install Podman.
    - **Linux**: `sudo apt install podman` (or your distro's package). Rootless Podman is recommended.
    - **Windows**: install Podman Desktop or the Podman CLI, then `podman machine init` and `podman machine start` (uses WSL2).
