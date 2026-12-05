@@ -317,6 +317,19 @@ func buildLike(use, short string, force bool) *cobra.Command {
 				}
 				return err
 			}
+			if all && force {
+				// update --all refreshes what is installed, it does not install the rest.
+				var installed []*harness.Harness
+				for _, h := range targets {
+					if a.Built(h) || a.HasHome(h) {
+						installed = append(installed, h)
+					}
+				}
+				targets = installed
+				if len(targets) == 0 {
+					fmt.Println("No harness installed yet, nothing to update.")
+				}
+			}
 			if base {
 				if err := a.EnsureBase(true); err != nil {
 					return err
@@ -338,7 +351,11 @@ func buildLike(use, short string, force bool) *cobra.Command {
 			return nil
 		},
 	}
-	c.Flags().BoolVar(&all, "all", false, "every harness")
+	allHelp := "every harness"
+	if force {
+		allHelp = "every installed harness"
+	}
+	c.Flags().BoolVar(&all, "all", false, allHelp)
 	c.Flags().BoolVar(&base, "base", false, "also rebuild the base image (pulls newer Node/Debian)")
 	c.Flags().BoolVarP(&keepGoing, "keep-going", "k", false, "continue after a failure")
 	return c
