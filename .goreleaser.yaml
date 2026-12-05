@@ -14,3 +14,9 @@ archives:
         formats: [zip]
 checksum:
   name_template: checksums.txt
+changelog:
+  use: github-native
+
+release:
+  header: |
+    {{ .TagBody }}
