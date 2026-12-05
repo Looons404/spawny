@@ -9,7 +9,7 @@ Sources:
 
 - [LobeHub Icons](https://github.com/lobehub/lobe-icons) (`@lobehub/icons-static-svg`, MIT):
   antigravity, claude (Claude Code), cline, codebuddy, codex, copilot (GitHub
-  Copilot), grok, kilo, opencode, pi, qwen.
+  Copilot), grok, kilo, opencode, pi, qwen, vibe (Mistral).
 - The projects' own sites: fx (fx.sh favicon), t3code (T3 Code repository icon).
 - Monograms drawn for Spawny: crush, droid, freebuff, default.
 

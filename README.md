@@ -33,6 +33,7 @@ $ claude                 # or just type its usual command (see Shortcuts)
 | `pi` | Pi | Earendil |
 | `qwen` | Qwen Code | Alibaba |
 | `t3code` | T3 Code (web UI) | T3 Tools |
+| `vibe` | Mistral Vibe | Mistral AI |
 
 `spawny info <id>` shows how a harness is installed and which API keys it reads.
 
